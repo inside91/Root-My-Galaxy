@@ -34,6 +34,7 @@ object AppPreferences {
     private const val THEME_MODE = "theme_mode"
     private const val ADVANCED_MODE = "advanced_mode"
     private const val SHIZUKU_MODE = "shizuku_mode"
+    private const val DISABLE_MODULES = "disable_modules"
     private const val KERNELSU_NEXT = "kernelsu_next"
     private const val CONSUMED_INSTALL_REQUEST = "consumed_install_request"
 
@@ -72,6 +73,15 @@ object AppPreferences {
     fun setShizukuMode(context: Context, enabled: Boolean) {
         prefs(context).edit()
             .putBoolean(SHIZUKU_MODE, enabled)
+            .apply()
+    }
+
+    fun disableModulesOnInstall(context: Context): Boolean =
+        prefs(context).getBoolean(DISABLE_MODULES, false)
+
+    fun setDisableModulesOnInstall(context: Context, enabled: Boolean) {
+        prefs(context).edit()
+            .putBoolean(DISABLE_MODULES, enabled)
             .apply()
     }
 

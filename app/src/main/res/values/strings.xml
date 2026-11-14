@@ -139,6 +139,11 @@
     <string name="kernelsu_next_mode_description">Use KernelSU-Next instead of KernelSU. Falls back if unavailable.</string>
     <string name="shizuku_mode">Use Shizuku</string>
     <string name="shizuku_mode_description">Use Shizuku to run the payload. This can improve reliability.</string>
+    <string name="disable_modules">Disable all modules</string>
+    <string name="disable_modules_description">Mark every KernelSU module disabled before KernelSU starts, so a module cannot hang or interfere with the install. Turning this off restores only the modules this toggle disabled.</string>
+    <string name="log_modules_disabled">Modules disabled before KernelSU start (%1$s)</string>
+    <string name="log_modules_reenabled">Modules re-enabled (%1$s)</string>
+    <string name="error_module_toggle">Could not update module state (exit %1$d): %2$s</string>
     <string name="shizuku_not_running_title">Shizuku is not running</string>
     <string name="shizuku_not_running_body">Start the Shizuku service with adb or root and grant this app permission, then enable this option.</string>
     <string name="action_download_shizuku">Download Shizuku</string>

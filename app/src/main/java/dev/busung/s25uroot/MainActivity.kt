@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
     private var advancedMode by mutableStateOf(false)
     private var shizukuMode by mutableStateOf(false)
     private var useKernelSuNext by mutableStateOf(false)
+    private var disableModulesOnInstall by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,6 +178,7 @@ class MainActivity : ComponentActivity() {
         advancedMode = AppPreferences.advancedMode(this)
         shizukuMode = AppPreferences.shizukuMode(this)
         useKernelSuNext = AppPreferences.useKernelSuNext(this)
+        disableModulesOnInstall = AppPreferences.disableModulesOnInstall(this)
         setContent {
             RootMyGalaxyTheme(accentColor = accentColor, themeMode = themeMode) {
                 RootApp(
@@ -186,6 +188,7 @@ class MainActivity : ComponentActivity() {
                     advancedMode = advancedMode,
                     shizukuMode = shizukuMode,
                     useKernelSuNext = useKernelSuNext,
+                    disableModulesOnInstall = disableModulesOnInstall,
                     onAccentColorChanged = { color ->
                         AppPreferences.setAccentColor(this, color)
                         accentColor = color
@@ -205,6 +208,10 @@ class MainActivity : ComponentActivity() {
                     onUseKernelSuNextChanged = { enabled ->
                         AppPreferences.setUseKernelSuNext(this, enabled)
                         useKernelSuNext = enabled
+                    },
+                    onDisableModulesOnInstallChanged = { enabled ->
+                        AppPreferences.setDisableModulesOnInstall(this, enabled)
+                        disableModulesOnInstall = enabled
                     },
                     openInstaller = { profileId ->
                         val installer = Intent(this, InstallActivity::class.java)
@@ -296,11 +303,13 @@ private fun RootApp(
     advancedMode: Boolean,
     shizukuMode: Boolean,
     useKernelSuNext: Boolean,
+    disableModulesOnInstall: Boolean,
     onAccentColorChanged: (AccentColor) -> Unit,
     onThemeModeChanged: (AppThemeMode) -> Unit,
     onAdvancedModeChanged: (Boolean) -> Unit,
     onShizukuModeChanged: (Boolean) -> Unit,
     onUseKernelSuNextChanged: (Boolean) -> Unit,
+    onDisableModulesOnInstallChanged: (Boolean) -> Unit,
     openInstaller: (String?) -> Unit,
 ) {
     val installState by installViewModel.state.collectAsStateWithLifecycle()
@@ -521,6 +530,7 @@ private fun RootApp(
                     advancedMode = advancedMode,
                     shizukuMode = shizukuMode,
                     useKernelSuNext = useKernelSuNext,
+                    disableModulesOnInstall = disableModulesOnInstall,
                     updateStatus = updateStatus,
                     onCheckForUpdate = checkForUpdate,
                     onStartDownload = startDownload,
@@ -529,6 +539,7 @@ private fun RootApp(
                     onAdvancedModeChanged = onAdvancedModeChanged,
                     onShizukuModeChanged = onShizukuModeChanged,
                     onUseKernelSuNextChanged = onUseKernelSuNextChanged,
+                    onDisableModulesOnInstallChanged = onDisableModulesOnInstallChanged,
                 )
             }
         }
@@ -1427,6 +1438,7 @@ private fun SettingsPage(
     advancedMode: Boolean,
     shizukuMode: Boolean,
     useKernelSuNext: Boolean,
+    disableModulesOnInstall: Boolean,
     updateStatus: UpdateStatus,
     onCheckForUpdate: () -> Unit,
     onStartDownload: (UpdateInfo) -> Unit,
@@ -1435,6 +1447,7 @@ private fun SettingsPage(
     onAdvancedModeChanged: (Boolean) -> Unit,
     onShizukuModeChanged: (Boolean) -> Unit,
     onUseKernelSuNextChanged: (Boolean) -> Unit,
+    onDisableModulesOnInstallChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -1606,6 +1619,18 @@ private fun SettingsPage(
                 onCheckedChange = {
                     clickHaptic(view)
                     onUseKernelSuNextChanged(it)
+                },
+            )
+        }
+        item {
+            SettingsSwitchCard(
+                icon = Icons.Rounded.SelectAll,
+                title = stringResource(R.string.disable_modules),
+                description = stringResource(R.string.disable_modules_description),
+                checked = disableModulesOnInstall,
+                onCheckedChange = {
+                    clickHaptic(view)
+                    onDisableModulesOnInstallChanged(it)
                 },
             )
         }

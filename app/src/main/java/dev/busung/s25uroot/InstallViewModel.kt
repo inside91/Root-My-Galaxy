@@ -353,6 +353,27 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
             appendLog(app.getString(R.string.log_ksu_staged, label))
         }
 
+        // KernelSU skips a module that carries a `disable` file, so flipping the
+        // module state only has to land before late-load starts.  A failure here
+        // is logged, not thrown: the payload already ran, and giving up now would
+        // throw away a good run over a module directory that refused a write.
+        val disableModules = AppPreferences.disableModulesOnInstall(app)
+        val moduleState = runHelper(
+            "-c",
+            if (disableModules) MODULES_DISABLE_COMMAND else MODULES_ENABLE_COMMAND,
+        )
+        if (moduleState.code == 0) {
+            appendLog(
+                app.getString(
+                    if (disableModules) R.string.log_modules_disabled
+                    else R.string.log_modules_reenabled,
+                    moduleState.output.trim(),
+                ),
+            )
+        } else {
+            appendLog("[!] module state rc=${moduleState.code}")
+        }
+
         val lateLoad = runHelper("--late-load")
         require(lateLoad.code == 0) {
             app.getString(R.string.error_ksu_verify, label, lateLoad.code, lateLoad.output)
@@ -617,6 +638,34 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
         private const val SHIZUKU_PAYLOAD_PATH = "/data/local/tmp/ksu-payload"
         private const val SHIZUKU_KSUD_PATH = "/data/local/tmp/ksud-s25u-kdp"
         private const val SHIZUKU_KSUD_STAGE_PATH = "/data/local/tmp/.ksud-stage"
+        private const val MODULES_DIR = "/data/adb/modules"
+        private const val MODULE_MARKER = ".disabled-by-rmg"
+
+        /**
+         * KernelSU refuses to load a module that carries a `disable` file
+         * (ksud module.rs: foreach_module skips those), so flipping the state
+         * before KernelSU starts is enough.  The marker records what this toggle
+         * touched, so switching it off only re-enables modules this app
+         * disabled and leaves a module the user disabled on purpose alone.
+         *
+         * `/system/bin/rm` is spelled out because the helper's shell has no PATH
+         * (a bare `rm` used to come back as exit 127), `: >` creates a file with
+         * no external binary at all, and the trailing echo keeps the command's
+         * exit status 0 so a module that refuses the change cannot look like the
+         * whole step failed -- the count is the signal.
+         */
+        private const val MODULES_DISABLE_COMMAND =
+            "c=0; for m in " + MODULES_DIR + "/*; do [ -d \"\$m\" ] || continue; " +
+                "[ \"\${m##*/}\" = lost+found ] && continue; " +
+                "[ -f \"\$m/disable\" ] && continue; " +
+                ": > \"\$m/disable\" && : > \"\$m/" + MODULE_MARKER + "\" && c=\$((c+1)); " +
+                "done; echo n=\$c"
+
+        private const val MODULES_ENABLE_COMMAND =
+            "c=0; for m in " + MODULES_DIR + "/*; do [ -d \"\$m\" ] || continue; " +
+                "[ -f \"\$m/" + MODULE_MARKER + "\" ] || continue; " +
+                "/system/bin/rm -f \"\$m/disable\" \"\$m/" + MODULE_MARKER + "\" && c=\$((c+1)); " +
+                "done; echo n=\$c"
 
         /**
          * Everything this installer (or the payload/daemon) can leave behind in
