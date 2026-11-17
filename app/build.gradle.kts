@@ -11,8 +11,8 @@ android {
         applicationId = "dev.busung.s25uroot"
         minSdk = 33
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.2.6"
+        versionCode = 13
+        versionName = "0.2.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -29,6 +29,24 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    signingConfigs {
+        // committed on purpose: AGP generates a fresh debug keystore per CI runner, and a
+        // different signature makes every update require an uninstall (which wipes app data)
+        create("rmgDebug") {
+            storeFile = file("rmg-debug.keystore")
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "rmgdebug"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("rmgDebug")
+        }
     }
 
     externalNativeBuild {
