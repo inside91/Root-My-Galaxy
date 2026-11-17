@@ -26,7 +26,7 @@ class InstallHistoryStore(private val context: Context) {
     private val directory = File(context.filesDir, "install-history").apply { mkdirs() }
 
     fun load(): List<InstallHistoryEntry> = directory
-        .listFiles { file -> file.extension == "json" }
+        .listFiles { file -> file.extension == "json" || file.name.endsWith(".json.new") }
         .orEmpty()
         .mapNotNull(::decodeOrQuarantine)
         .sortedByDescending(InstallHistoryEntry::startedAtMillis)
@@ -80,7 +80,8 @@ class InstallHistoryStore(private val context: Context) {
         .put("usedShizuku", entry.usedShizuku)
 
     private fun decodeOrQuarantine(file: File): InstallHistoryEntry? = try {
-        decode(AtomicFile(file).openRead().use { it.readBytes() })
+        // read via the base name so AtomicFile adopts a "<id>.json.new" left by a killed run
+        decode(AtomicFile(File(directory, file.name.removeSuffix(".new"))).openRead().use { it.readBytes() })
     } catch (_: Throwable) {
         val quarantined = File(directory, "${file.name}.corrupt")
         quarantined.delete()
