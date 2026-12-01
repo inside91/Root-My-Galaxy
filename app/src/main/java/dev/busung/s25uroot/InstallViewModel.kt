@@ -165,7 +165,7 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun install(profileId: String? = null) {
-        if (installJob?.isActive == true || mutableState.value.phase == InstallPhase.Installed) return
+        if (installJob?.isActive == true) return
         discoveryJob?.cancel()
         installJob = viewModelScope.launch(Dispatchers.IO) {
             mutableState.value = InstallUiState(
