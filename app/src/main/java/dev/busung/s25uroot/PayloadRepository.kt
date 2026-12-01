@@ -5,6 +5,7 @@ import android.system.Os
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
@@ -85,6 +86,12 @@ class PayloadRepository(private val context: Context) {
         }
         connection.disconnect()
         require(total == artifact.size) { context.getString(R.string.repo_incomplete, label) }
+        artifact.sha256?.let { expected ->
+            val actual = sha256Hex(temporary)
+            require(actual.equals(expected, ignoreCase = true)) {
+                context.getString(R.string.repo_hash_mismatch, label)
+            }
+        }
         if (destination.exists()) destination.delete()
         require(temporary.renameTo(destination)) {
             context.getString(R.string.repo_finalize_failed, label)
@@ -126,6 +133,19 @@ class PayloadRepository(private val context: Context) {
         }
         connection.disconnect()
         return bytes
+    }
+
+    private fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
     }
 
     private fun open(url: String): HttpURLConnection =

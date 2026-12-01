@@ -6,6 +6,7 @@ import org.json.JSONObject
 data class RemoteArtifact(
     val url: String,
     val size: Long,
+    val sha256: String? = null,
 )
 
 data class TargetProfile(
@@ -57,6 +58,7 @@ data class SupportManifest(
                         RemoteArtifact(
                             url = it.getString("url"),
                             size = it.getLong("size"),
+                            sha256 = it.optStringOrNull("sha256"),
                         )
                     }
                     add(
@@ -68,10 +70,12 @@ data class SupportManifest(
                             exploit = RemoteArtifact(
                                 url = exploit.getString("url"),
                                 size = exploit.getLong("size"),
+                                sha256 = exploit.optStringOrNull("sha256"),
                             ),
                             kernelSu = RemoteArtifact(
                                 url = kernelSu.getString("url"),
                                 size = kernelSu.getLong("size"),
+                                sha256 = kernelSu.optStringOrNull("sha256"),
                             ),
                             kernelSuNext = kernelSuNext,
                         ),
@@ -84,5 +88,8 @@ data class SupportManifest(
         private fun JSONArray.strings(): Set<String> = buildSet {
             for (index in 0 until length()) add(getString(index))
         }
+
+        private fun JSONObject.optStringOrNull(key: String): String? =
+            if (has(key) && !isNull(key)) getString(key) else null
     }
 }
