@@ -27,9 +27,18 @@ class PayloadRepository(private val context: Context) {
         ) }
     }
 
-    fun resolveTarget(snapshot: DeviceSnapshot): TargetProfile = loadTargets()
-        .firstOrNull { it.matches(snapshot) }
-        ?: error(context.getString(R.string.repo_no_profile))
+    fun resolveTarget(snapshot: DeviceSnapshot): TargetProfile {
+        val matches = loadTargets().filter { it.matches(snapshot) }
+        if (matches.isEmpty()) error(context.getString(R.string.repo_no_profile))
+        if (matches.size == 1) return matches[0]
+        // Several profiles can share model + kernel version. Disambiguate by the
+        // firmware code carried in the payloadId vs the device's build id
+        // (Samsung Build.DISPLAY ends with the PDA, e.g. ...A546EXXSLFZG3).
+        val firmware = snapshot.buildId.substringAfterLast('.').uppercase()
+        return matches.firstOrNull {
+            firmware.isNotEmpty() && it.profileId.uppercase().contains(firmware)
+        } ?: matches.first()
+    }
 
     fun resolveTarget(profileId: String): TargetProfile = loadTargets()
         .firstOrNull { it.profileId == profileId }
