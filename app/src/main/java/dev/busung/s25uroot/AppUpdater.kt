@@ -98,6 +98,7 @@ object AppUpdater {
                     }
                 }
                 if (target.length() == 0L) return@withContext null
+                if (total > 0 && downloaded != total.toLong()) return@withContext null
                 target
             } finally {
                 connection.disconnect()

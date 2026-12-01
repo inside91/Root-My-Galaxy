@@ -109,6 +109,10 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
         discoveryJob = viewModelScope.launch(Dispatchers.IO) {
             val label = AppPreferences.kernelSuLabel(app)
             val probe = NativeProbe.run()
+            // install() cancels discovery, but the blocking JNI probe is not
+            // cancellable, so this coroutine can resume after install() has set
+            // its own phase. Bail before overwriting install's state.
+            if (!isActive) return@launch
             if (detectInstalled()) {
                 mutableState.value = InstallUiState(
                     phase = InstallPhase.Installed,
@@ -258,7 +262,13 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
         val readLog: () -> String = if (shizuku) {
             { drainProcessOutput(process, captured) }
         } else {
-            { logFile.readTextIfPresent() }
+            {
+                // Drain the child's stdout/stderr pipes even though the helper
+                // writes its own log to logFile: an undrained pipe blocks the
+                // helper once the 64 KiB kernel pipe buffer fills.
+                drainProcessOutput(process, captured)
+                logFile.readTextIfPresent()
+            }
         }
 
         try {

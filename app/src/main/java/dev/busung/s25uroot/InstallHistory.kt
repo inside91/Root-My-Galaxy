@@ -68,6 +68,8 @@ class InstallHistoryStore(private val context: Context) {
 
     fun delete(id: String) {
         File(directory, "$id.json").delete()
+        File(directory, "$id.json.new").delete()
+        File(directory, "$id.json.corrupt").delete()
     }
 
     private fun encode(entry: InstallHistoryEntry) = JSONObject()
